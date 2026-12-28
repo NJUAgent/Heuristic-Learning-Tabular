@@ -1,0 +1,24 @@
+# Kaggle competition CSVs & generated submissions (download from Kaggle into data/)
+data/*.csv
+data/*.parquet
+submission*.csv
+out*.csv
+
+# Large numpy intermediate arrays
+*.npy
+*.npz
+artifacts/
+
+# Python / virtualenvs / Julia caches
+__pycache__/
+*.py[cod]
+.venv/
+.julia_depot/
+.juliapkg_env/
+hall_of_fame*
+outputs/
+
+# Secrets & OS files
+.env
+*token*
+.DS_Store
