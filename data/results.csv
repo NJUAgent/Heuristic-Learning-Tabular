@@ -1,0 +1,7 @@
+Model,ROC AUC (Fold 4),PR AUC (Fold 4),Log loss (Fold 4),Batch time (299984 rows)
+Logistic regression,0.936303,0.48057,0.047970,<0.2 s
+Minimal Golf,0.937766,—,0.048351,<0.3 s
+LightGBM,0.940868,0.48855,0.047096,≈2 s
+PySR-V3,0.941474,0.49430,0.046843,0.95 s
+PySR-V4,0.943881,0.51101,0.045867,0.14 s
+TabPFN-4 (API),0.944559,0.51327,0.045696,≈120 s
