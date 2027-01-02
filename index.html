@@ -2,48 +2,51 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta property="og:title" content="Code-Space Learning">
-<meta property="og:description" content="Eight interactive demos with executable Python programs for robot control, tabular learning and time series.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Code-Space Learning · Nanjing University</title>
-<meta name="description" content="Explore executable programs learned with LLM-guided symbolic regression in robot control, tabular prediction and time series.">
-<link rel="icon" href="mark.svg" type="image/svg+xml">
+<title>Heuristic Learning · Nanjing University</title>
+<meta name="description" content="Explore how language models revise programs with validation feedback and symbolic regression. Results and interactive examples for prediction and control.">
+<meta property="og:title" content="Heuristic Learning">
+<meta property="og:description" content="Learning by revising executable programs. Explore tabular prediction, robot control, language identification, forecasting and Atari.">
+<link rel="icon" href="mark.svg?v=hl-01" type="image/svg+xml">
 <link rel="stylesheet" href="site.css">
+<link rel="stylesheet" href="research.css?v=hl-01">
 </head>
 <body id="top">
 <header><div class="wrap bar">
-<a class="logo" href="#top"><img src="mark.svg" width="37" height="36" alt="">CSL</a>
+<a class="logo" href="#top" aria-label="Heuristic Learning"><img src="mark.svg?v=hl-01" width="40" height="36" alt="">HL</a>
 <span class="uni">Nanjing University</span>
-<nav id="nav"></nav>
-<button class="lang" id="language"></button>
+<nav id="nav"></nav><button class="lang" id="language"></button>
 </div></header>
 <main>
 <section class="hero"><div class="wrap heroIn">
-<div class="heading">
-<h1>Code-Space Learning</h1>
-<p>Beyond Weight Optimization via<br> LLM-Guided Symbolic Regression</p>
-<div class="actions" id="actions"></div>
-</div>
-<img id="landscape" src="media/mesh.png" alt="" width="1670" height="870">
+<div class="heading"><h1>Heuristic Learning</h1>
+<p id="intro"></p>
+<div class="actions" id="actions"></div></div>
+<img id="landscape" src="media/mesh.png?v=hl-01" alt="" width="1670" height="870">
 </div></section>
-<section id="demos" class="wrap">
-<div class="categories"><div id="category" role="group"></div><button id="share"></button></div>
+<section id="results" class="wrap" aria-labelledby="results-title">
+<div class="sectionhead"><h2 id="results-title"></h2><button id="all-results"></button></div>
+<div id="domains" role="group"></div>
+<div id="experiments"></div>
+</section>
+<section id="demos" class="wrap" aria-labelledby="demo-title">
+<div class="sectionhead"><h2 id="demo-title"></h2><button id="share"></button></div>
+<p id="demotext"></p>
+<div class="categories"><div id="category" role="group"></div></div>
 <div id="tasks" role="group"></div>
-<div class="demo-grid">
-<div id="media"></div>
-<article id="details"></article>
-</div>
+<div class="demo-grid"><div id="media"></div><article id="details"></article></div>
 <div id="support"></div>
 </section>
 <section id="method"><div class="wrap" id="methods"></div></section>
-<section id="results" class="wrap"></section>
 </main>
 <footer><div class="wrap" id="footer"></div></footer>
-<dialog id="modal"><div class="modalbar"></div><div class="modalbody"></div></dialog>
+<dialog id="modal" aria-label="Heuristic Learning"><div class="modalbar"></div><div class="modalbody"></div></dialog>
 <div id="toast" role="status"></div>
 <script src="data/examples.js"></script>
+<script src="data/formulas.js?v=hl-01"></script>
+<script src="data/paper.js?v=hl-01"></script>
 <script src="extra.js"></script>
-
-<script src="site.js"></script>
+<script src="research.js?v=hl-01"></script>
+<script src="site.js?v=hl-01"></script>
 </body>
 </html>

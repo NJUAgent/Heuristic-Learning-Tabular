@@ -1,7 +1,10 @@
-Model,ROC AUC (Fold 4),PR AUC (Fold 4),Log loss (Fold 4),Batch time (299984 rows)
-Logistic regression,0.936303,0.48057,0.047970,<0.2 s
-Minimal Golf,0.937766,—,0.048351,<0.3 s
-LightGBM,0.940868,0.48855,0.047096,≈2 s
-PySR-V3,0.941474,0.49430,0.046843,0.95 s
-PySR-V4,0.943881,0.51101,0.045867,0.14 s
-TabPFN-4 (API),0.944559,0.51327,0.045696,≈120 s
+Model,ROC AUC,PR AUC,Log loss,KS,Batch time,Inference stack
+Linear Logistic Regression,0.936303,0.48057,0.047970,0.7264,<0.2 s,sklearn (55 params)
+LLM+SR Minimal Golf (11B weights),0.937766,,0.048351,,<0.3 s,Pure NumPy (29 lines)
+"PySR-V4 Architecture (No KD, γ = 0)",0.939616,0.49669,0.047294,0.7280,0.14 s,Hard-y ablation (zero-tree)
+Default LightGBM (31 leaves),0.940868,0.48855,0.047096,0.7324,≈2.0 s,≈300 decision trees
+LLM+SR Pure Symbolic (PySR-V3),0.941474,0.49430,0.046843,0.7388,0.95 s,"Pure NumPy (245 lines, closed-form)"
+Depth-2 GA2M Teacher (4-fold),0.943153,,,,≈3.5 s,Depth-2 GBDT teacher
+LLM+SR Zero-Tree (PySR-V4),0.943881,0.51101,0.045867,0.7396,0.14 s,Zero trees / Zero NNs (≈ 800× faster)
+TabPFN-4 (v4_default),0.944559,0.51327,0.045696,0.7428,≈120 s,Foundation model API
+Ensemble (0.90 TabPFN-4 + 0.10 PySR-V4),0.944565,0.51350,0.045686,0.7423,,Foundation + Zero-Tree Symbolic

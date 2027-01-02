@@ -2,6 +2,9 @@
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)]
 const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const path={
+speech:'M4 3h16a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H10l-6 4v-4H3V4zM8 13l3-7 3 7m-5-2h4m3-3h2m-2 4h1',
+pad:'M7 5h10q3 0 4 5l1 7q0 4-4 1l-3-3H9l-3 3q-4 3-4-1l1-7q1-5 4-5ZM6 10h4M8 8v4m7-1h.2m2-2h.2',
+
 robot:'M3 21h13M5 21v-4h9v4M7 17l-3-7m7 7-3-7m0-4 7-3 2 4-9 4M17 7l3 3m-4 5-1-3 5-2 2 4m-16-3a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z',
 table:'M3 3h18v18H3zM3 9h18M3 15h18M9 3v18M15 9v12',
 series:'M2 13h4l3-10 5 18 3-11 2 3h3',
@@ -24,18 +27,18 @@ let en=new URLSearchParams(location.search).get('lang')==='en'
 const T=(zh,eng)=>en?eng:zh, local=x=>typeof x==='string'?x:x[en?'en':'zh']
 const repo='https://github.com/NJUAgent/Heuristic-Learning-Tabular'
 const newtab='target="_blank" rel="noopener"'
-const bib=`@misc{codespacelearning,
-  title = {Code-Space Learning: Beyond Weight Optimization
-           via {LLM}-Guided Symbolic Regression},
+const bib=`@misc{heuristiclearning,
+  title = {Heuristic Learning},
   note = {Project website and interactive demonstrations},
-  howpublished = {https://github.com/NJUAgent/Heuristic-Learning-Tabular}
+  url = {https://njuagent.github.io/Heuristic-Learning-Tabular/}
 }`
-const EXTRA=window.CSL_EXTRA||[]
+const EXTRA=window.HL_EXTRA||window.CSL_EXTRA||[]
 let groups,current,model='v3',variant='fit',alt=false,anim=0,values={},toastTimer,idx=0
 function menu(){
  groups=[
- {icon:'robot',title:T('机器人','Robotics'),items:{revo3:T('灵巧手旋球','In-hand rotation'),pendulum:T('倒立摆平衡','Pendulum balance'),arm:T('机械臂跟踪','Arm tracking')}},
+ {icon:'robot',title:T('机器人','Robotics'),items:{revo3:T('灵巧手旋球','In-hand rotation'),libero:T('LIBERO-PRO 修正项','LIBERO-PRO correction'),pendulum:T('倒立摆平衡','Pendulum balance'),arm:T('机械臂跟踪','Arm tracking')}},
  {icon:'table',title:T('表格数据','Tabular'),items:{fraud:T('金融 · 欺诈检测','Finance · Fraud'),clinic_wait:T('医疗 · 门诊等候','Healthcare · Wait time'),building_power:T('能源 · 建筑功率','Energy · Power')}},
+ {icon:'speech',title:T('语言识别','Language ID'),items:{wili:'WiLI-2018',commonlid:'CommonLID',dsl:'DSL 2015 A'}},
  {icon:'series',title:T('时间序列','Time series'),items:{load:T('电力负荷预测','Load forecasting'),sensor:T('电机温度异常检测','Motor anomalies')}}
  ]
  for(const e of EXTRA){const g=groups.find(g=>g.icon===e.group);if(g)g.items[e.id]=local(e.title)}
@@ -44,7 +47,32 @@ const group=()=>groups.find(g=>Object.hasOwn(g.items,current))
 const data=()=>DEMOS[current]
 const is=id=>current===id
 const extra=()=>EXTRA.find(e=>is(e.id))
+const formula=()=>Object.hasOwn(window.FORMULAS,current)
+function formulaDescription(){
+ const src=T('附录公式','Appendix term'),ref=T('论文附录','Appendix')
+ const info={
+ libero:[T('关节跟踪误差修正','Correcting joint tracking error'),
+ T('调整缩放后的位置误差与关节速度，观察 LIBERO-PRO 如何微调插值目标。修正角度最大为 0.0025 弧度。','Vary the scaled tracking error and joint speed to adjust the interpolated LIBERO-PRO target. The correction is capped at 0.0025 radians.'),
+ [[ref,'C.2'],[T('增益','Gain'),'0.25'],[T('步长','Step'),'8 ms']],
+ 'Δu = 0.25 clip(0.008 f(g, v), −0.010, 0.010)'],
+ wili:[T('词项的文档频率权重','Document-frequency weighting'),
+ T('保持总词频不变，增加包含该词的文档数。把出现次数分散到更多文档，特征权重就会增大。','Keep the total count fixed and increase the number of documents containing a term. Dispersing the occurrences across documents increases its weight.'),
+ [[ref,'D'],[T('词项','Features'),'4-gram'],[T('搜索种子','Seed'),'17']],
+ 'v = stable × log(1 + prop / (0.35 + 0.007 × other))'],
+ commonlid:[T('文本长度与分数修正','Length-dependent correction'),
+ T('观察字符匹配分 I 和长度分组的对数比 u 如何影响分数。固定 I 时，修正量的绝对值在 u 为零时最大。','Vary the character match I and the log ratio u for the length bin. For fixed I, the absolute correction peaks at u = 0.'),
+ [[ref,'D'],[T('偏移量','Offset'),'0.1'],[T('搜索种子','Seed'),'41']],
+ 'ΔS = 0.012 tanh((0.773724 − I) / (0.1 + |u|))'],
+ dsl:[T('词和相邻词对的交互','Token and bigram interaction'),
+ T('C 汇总单词和词对的匹配程度，B 只衡量词对。符号回归保留了组合结构，并将系数拟合为 1.654265。','C combines token and bigram matches. B uses only bigrams. Symbolic regression retains the proposed interaction and fits a coefficient of 1.654265.'),
+ [[ref,'D'],[T('拟合系数','Coefficient'),'1.654265'],[T('搜索种子','Seed'),'17']],
+ 'score = 1.654265 × C × (C + B)']
+ }
+ const [name,description,stats,eq]=info[current]
+ return [name,src,description,current+'.py',stats,eq+T('。此脚本只重现附录中的计算项，输入为示例值，无法单独复现整套基准成绩。','. This script reproduces one term from the appendix on sample inputs. A complete benchmark run also needs the rest of the program and its data.')]
+}
 function config(){
+ if(formula())return formulaDescription()
  let m=data()?.metrics
  if(extra()){
   let x=extra()
@@ -95,8 +123,8 @@ function tabs(arr,key,attr){
 function header(){
  document.documentElement.lang=en?'en':'zh-CN'
  $('#language').innerHTML=ico('lang')+T('EN','中文')
- $('#nav').innerHTML=`<a href="#demos">${T('任务演示','Demos')}</a><a href="#method">${T('研究方法','Method')}</a><a href="#results">${T('实验结果','Results')}</a>`
- $('#actions').innerHTML=`<a class="primary" href="#demos">${ico('play')}${T('体验演示','Explore demos')}</a><a href="${repo}" ${newtab}>${ico('git')}GitHub</a>${btn('quote',T('引用','Cite'),'bib',true)}`
+ $('#nav').innerHTML=`<a href="#results">${T('论文实验','Experiments')}</a><a href="#demos">${T('互动演示','Demos')}</a><a href="#method">${T('研究方法','Method')}</a>`
+ $('#actions').innerHTML=`<a class="primary" href="#demos">${ico('play')}${T('体验演示','Try demos')}</a><a href="${repo}" ${newtab}>${ico('git')}GitHub</a>${btn('quote',T('引用','Cite'),'bib',true)}`
  $('#share').innerHTML=ico('link')+'<span>'+T('复制演示链接','Copy demo link')+'</span>'
  $('#share').title=T('复制演示链接','Copy demo link')
  $('#category').setAttribute('aria-label',T('任务类型','Domain'))
@@ -130,12 +158,12 @@ function codebar(file,modal=false){
 }
 function details(){
  const [title,source,desc,file,stats,note]=config()
- const [text,short,start]=snippet(file)
+ const [text,short]=snippet(file)
  const metric=stats.map(([k,v])=>`<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')
  $('#details').innerHTML=`<div class="title"><h2>${esc(title)}</h2><small>${esc(source)}</small></div><p>${esc(desc)}</p><dl>${metric}</dl>
  <div class="codebox">${codebar(file)}<pre tabindex="0" aria-label="Python"><code>${syntax(short)}</code></pre><button class="more" data-act="full">${T('查看完整代码','View full code')} · ${text.trimEnd().split('\n').length} ${T('行','lines')}</button></div>`
- const [url,pack]=extra()?[extra().zip,T('复现包','Files')]:is('revo3')?['media/revo3.zip',T('模型与仿真包','Simulation kit')]:is('fraud')?['programs/fraud.zip',T('脚本与示例数据','Scripts and inputs')]:['programs/reproduce.zip',T('复现符号搜索','Reproduce search')]
- $('#support').innerHTML=`<div class="under"><div class="source">${is('revo3')?tabs([['fit','LLM + SR '+T('复拟合','refit')],['orig',T('原控制器','Original policy')]],variant,'data-variant'):is('fraud')?`<a href="${repo}" ${newtab}>${ico('git')}${T('论文仓库','Repository')}</a>`:esc(extra()?local(extra().source):T('LLM + SR · 教学示例','LLM + SR · Teaching example'))}</div>
+ const [url,pack]=formula()?['programs/formulas.zip',T('附录公式合集','Appendix formulas')]:extra()?[extra().zip,T('复现包','Files')]:is('revo3')?['media/revo3.zip',T('模型与仿真包','Simulation kit')]:is('fraud')?['programs/fraud.zip',T('脚本与示例数据','Scripts and inputs')]:['programs/reproduce.zip',T('复现符号搜索','Reproduce search')]
+ $('#support').innerHTML=`<div class="under"><div class="source">${is('revo3')?tabs([['fit','LLM + SR '+T('复拟合','refit')],['orig',T('原控制器','Original policy')]],variant,'data-variant'):is('fraud')?`<a href="${repo}" ${newtab}>${ico('git')}${T('论文仓库','Repository')}</a>`:formula()?T('依据论文公式编写','Implemented from the paper'):esc(extra()?local(extra().source):T('LLM + SR · 教学示例','LLM + SR · Teaching example'))}</div>
  ${url?`<a class="package" href="${esc(url)}" download>${ico('folder')}${pack} (.zip)</a>`:''}</div><p>${esc(note)}${is('fraud')?' <button data-act="fixed">'+T('查看固定特征','View fixed features')+'</button>':''}</p>`
 }
 function openDialog(bar,inside,style=''){
@@ -176,7 +204,7 @@ function action(act){
  if(act==='fixed')openDialog('<b>'+T('固定输入','Fixed inputs')+'</b>'+closeBtn(),'<pre>'+esc(JSON.stringify(data().fixed,null,2))+'</pre>')
  if(act.startsWith('figure')){
   const n=act.slice(-1)
-  openDialog('<b>'+T('方法示意图','Method illustration')+'</b><a href="media/Figure-'+n+'.pdf" '+newtab+'>PDF</a>'+closeBtn(),'<img alt="" src="media/Figure-'+n+'-preview.png">','paper')
+  openDialog('<b>'+T('方法示意图','Method illustration')+'</b><a href="media/Figure-'+n+'.pdf" '+newtab+'>PDF</a>'+closeBtn(),'<img alt="" src="media/Figure-'+n+'-preview.png?v=hl-01">','paper')
  }
  if(act==='expand'){
   const box=$('#media')
@@ -187,17 +215,12 @@ function action(act){
  }
 }
 function sections(){
+ researchHeader()
  $('#methods').innerHTML=`<h2>${T('研究方法','Method')}</h2>
- <p>${T('在代码空间中，学习可以改变预测程序本身。大语言模型分析误差，确定候选变量和算子。符号回归搜索紧凑的表达式并拟合常数。每次改写后，完整程序都要重新接受精度、数值稳定性和复杂度检查。','Learning in code space can change the structure of the predictor. An LLM examines errors and proposes variables and operators. Symbolic regression searches for compact expressions and fits their constants. Each revision is evaluated for accuracy, numerical stability and complexity as a complete program.')}</p>
- <div class="figs">${[T('固定结构与程序改写','Fixed structure and program revision'),T('从误差诊断到可执行程序','From error analysis to executable code')].map((s,i)=>`<figure><button data-act="figure${i+1}" aria-label="${s}"><img loading="lazy" alt="${s}" src="media/Figure-${i+1}-preview.png">${ico('expand')}</button><figcaption>${s}</figcaption></figure>`).join('')}</div>
- <p class="note">${T('本站新增的教学任务采用简化流程。LLM 设计搜索空间和筛选准则，离线符号回归拟合表达式。复现搜索只需 Python 和 NumPy。','For the added teaching tasks, an LLM designed the search spaces and selection criteria. Offline symbolic regression fitted the expressions. Repeating those searches needs only Python and NumPy.')}</p>`
- const rows=[['Logistic regression','0.936303','0.48057','0.047970','<0.2 s'],['Minimal Golf','0.937766','—','0.048351','<0.3 s'],['LightGBM','0.940868','0.48855','0.047096','≈2 s'],['PySR-V3','0.941474','0.49430','0.046843','0.95 s'],['PySR-V4','0.943881','0.51101','0.045867','0.14 s'],['TabPFN-4 (API)','0.944559','0.51327','0.045696','≈120 s']]
- $('#results').innerHTML=`<h2>${T('实验结果','Results')}</h2><p>${T('Kaggle S6E11 金融欺诈检测。下表节选自论文表 2，评估使用第 4 折的 139,992 条留出记录。','Kaggle S6E11 fraud detection. Selected results from manuscript Table 2 use 139,992 held-out records from Fold 4.')}</p>
- <div class="scroll"><table><thead><tr>${[T('模型','Model'),'ROC AUC','PR AUC','Log loss',T('批量推理时间','Batch time')].map(x=>'<th>'+x+'</th>').join('')}</tr></thead><tbody>
- ${rows.map((r,i)=>'<tr class="'+([1,3,4].includes(i)?'ours':'')+'">'+r.map((x,j)=>j===0&&[1,3].includes(i)?'<td><button data-jump="'+(i===1?'golf':'v3')+'">'+x+'</button></td>':'<td>'+esc(x)+'</td>').join('')+'</tr>').join('')}</tbody></table></div>
- <p class="note">${T('推理时间对应另一个含 299,984 行的测试集。TabPFN-4 使用 API，计时条件与本地 CPU 不同。破折号表示原文未报告该项。仿真和教学示例单独展示，不计入论文结果。','Timings use a separate 299,984-row test set. TabPFN-4 uses an API, while local models run on CPU. A dash indicates an unreported metric. Simulation and teaching examples are shown separately.')}</p>
- <a class="paperlink" href="data/results.csv" download>${ico('table')}${T('下载结果表 CSV','Download results CSV')}</a>`
- $('#footer').innerHTML=`<a href="#top" class="logo"><img src="mark.svg" width="29" height="29" alt="">Code-Space Learning</a><div><a href="programs/LICENSE-revo3.txt" ${newtab}>Revo3 · MIT</a><a href="programs/LICENSE-tabular.txt" ${newtab}>Tabular · MIT</a><a href="${repo}" ${newtab}>GitHub</a></div>`
+ <p>${T('学习从一段能运行的程序开始。大语言模型分析残差或失败轨迹，调整输入表示和决策规则。需要数学表达式时，符号回归搜索候选项并拟合常数。只有整段程序通过验证、数值检查和成本限制后，修改才会保留。','Learning starts with a working program. A language model examines residuals or failed episodes and revises representations or decision rules. Where a formula is useful, symbolic regression searches expressions and fits constants. Each revised program must pass validation, numerical checks and cost limits.')}</p>
+ <div class="figs">${[T('固定结构与程序改写','Fixed structure and program revision'),T('从误差诊断到可执行程序','From error analysis to executable code')].map((s,i)=>`<figure><button data-act="figure${i+1}" aria-label="${s}"><img loading="lazy" alt="${s}" src="media/Figure-${i+1}-preview.png?v=hl-01">${ico('expand')}</button><figcaption>${s}</figcaption></figure>`).join('')}</div>
+ <p class="note">${T('两张图以合成数据展示数学程序的搜索过程。实际部署可以保留统计量、查找表或拟合模型。例如，Amazon Employee Access 结合组内审批记录和树模型得分，时间序列任务则允许树模型并省略内层符号搜索。','Both illustrations use a synthetic example. Deployed programs can also retain statistics, lookup tables or fitted models. Amazon Employee Access combines approval histories with tree scores. The forecasting study allows trees and omits the inner symbolic search.')}</p>`
+ $('#footer').innerHTML=`<a href="#top" class="logo"><img src="mark.svg" width="29" height="29" alt="">Heuristic Learning</a><div><a href="programs/LICENSE-revo3.txt" ${newtab}>Revo3 · MIT</a><a href="programs/LICENSE-tabular.txt" ${newtab}>Tabular · MIT</a><a href="${repo}" ${newtab}>GitHub</a></div>`
 }
 
 const media=$('#media')
@@ -245,7 +268,7 @@ const svg=(size,content)=>`<svg viewBox="0 0 ${size}" xmlns="http://www.w3.org/2
 const rule=(x,y,u,v,c='#d9deed',extra='')=>`<line x1="${x}" x2="${u}" y1="${y}" y2="${v}" stroke="${c}" ${extra}/>`
 const point=(x,y,c,r=5)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${c}" stroke="#fff" stroke-width="2"/>`
 const label=(x,y,t,anchor='start')=>`<text x="${x}" y="${y}" text-anchor="${anchor}" fill="#51617e" font-size="16">${t}</text>`
-const blue='#494dc9',green='#008478',orange='#dc522c'
+const blue='#763877',green='#008478',orange='#dc522c'
 function motion(){
  const pend=is('pendulum'),d=data(),a=d.trajectory,n=a.t.length-1
  const x=i=>40+510*i/n, y=v=>73-v*(pend?1.54:1.07)
@@ -291,6 +314,11 @@ function motion(){
  sync()
 }
 function score(vals){
+ const {g,v,C,B,I,u,n,tf,prop,other}=vals
+ if(is('libero'))return .25*Math.max(-.01,Math.min(.01,.008*(-.00495+1.07148*Math.tanh(g-v)+.01425*g*Math.abs(g))))
+ if(is('commonlid'))return .012*Math.tanh((.773724-I)/(.1+Math.abs(u)))
+ if(is('dsl'))return 1.654265*C*(C+B)
+ if(is('wili'))return (n/(n+1.3))**.55*(n/tf)**.25*Math.log1p(prop/(.35+.007*other))
  if(is('fraud'))return data()[model][((vals.merchant_risk_score/2)*51+vals.velocity_score)*4+vals.cvv_retry_count]*100
  const {queue,desks,service,temperature,occupancy,area}=vals
  if(is('clinic_wait'))return 5.04150989+.398179723*service+.922513268*queue*service/Math.max(1,desks)+.294292815*Math.max(0,queue-21)
@@ -298,7 +326,7 @@ function score(vals){
 }
 function tabular(){
  const d=data(),fraud=is('fraud'),unit=fraud?'%':local({zh:d.unit_zh,en:d.unit_en})
- const title=fraud?T('预测欺诈概率','Fraud probability'):is('clinic_wait')?T('预计等候时长','Estimated wait'):T('预计功率','Power estimate')
+ const title=formula()?({libero:T('关节修正量 Δu','Joint correction Δu'),dsl:T('交互项得分','Interaction score'),commonlid:T('分数修正量 ΔS','Correction ΔS'),wili:T('特征权重 v','Feature weight v')})[current]:fraud?T('预测欺诈概率','Fraud probability'):is('clinic_wait')?T('预计等候时长','Estimated wait'):T('预计功率','Power estimate')
  const inputs=d.inputs
  const options=fraud?tabs([['v3','PySR-V3'],['golf','Minimal Golf']],model,'data-model'):'<span>'+T('模拟输入','Synthetic inputs')+'</span>'
  media.innerHTML=`<div class="calculator"><div class="modelBar">${options}${btn('reset',T('重置','Reset'),'reset',true)}</div>
@@ -308,12 +336,12 @@ function tabular(){
  function update(){
   for(let q of inputs)$('#val-'+q.key).textContent=values[q.key]+' '+q[en?'unit_en':'unit_zh']
   const prediction=score(values)
-  $('#value').innerHTML=prediction.toFixed(2)+' <small>'+unit+'</small>'
+  $('#value').innerHTML=prediction.toFixed(formula()?6:2)+' <small>'+unit+'</small>'
   const a=active, series=[]
-  for(let v=a.min;v<=a.max;v+=a.step)series.push(score({...values,[a.key]:v}))
+  for(let i=0;i<=Math.round((a.max-a.min)/a.step);i++)series.push(score({...values,[a.key]:a.min+i*a.step}))
   const lo=Math.min(...series),hi=Math.max(...series),x=i=>10+i/(series.length-1)*199,y=v=>77-65*(v-lo)/(hi-lo||1)
   const line=curve(series,x,y)
-  $('.sweep').innerHTML=svg('220 90',`<path d="${line} L209 86H10Z" fill="#e2e6ff"/><path d="${line}" fill="none" stroke="${blue}" stroke-width="3"/>${point(x((values[a.key]-a.min)/a.step),y(prediction),orange,6)}`)+'<div>'+local(a)+' · '+a.min+'–'+a.max+'</div>'
+  $('.sweep').innerHTML=svg('220 90',`<path d="${line} L209 86H10Z" fill="#efe2f3"/><path d="${line}" fill="none" stroke="${blue}" stroke-width="3"/>${point(x((values[a.key]-a.min)/a.step),y(prediction),orange,6)}`)+'<div>'+local(a)+' · '+a.min+'–'+a.max+'</div>'
  }
  $$('[data-param]').forEach((el,i)=>{el.oninput=()=>{active=inputs[i];values[active.key]=Number(el.value);update()}})
  $('[data-act="reset"]').onclick=()=>{resetValues();tabular()}
@@ -349,12 +377,13 @@ function timeseries(){
 function render(){
  cancelAnimationFrame(anim)
  if($('video'))$('video').pause()
- media.className=group().icon+(is('revo3')?' revo':'')
+ media.className=group().icon+(is('revo3')?' revo':formula()?' calc-term':'')
  navigate();details()
  let e=extra()
  if(e){
   media.innerHTML=e.video?`<video controls playsinline src="${esc(e.video)}"></video>`:`<img src="${esc(e.image)}" alt="${esc(local(e.title))}">`
- }else if(is('revo3'))video()
+ }else if(formula())tabular()
+ else if(is('revo3'))video()
  else if(group().icon==='robot')motion()
  else if(group().icon==='table')tabular()
  else timeseries()
@@ -376,7 +405,7 @@ function selectTask(id,save=true){
 function restore(){
  let [a,k,f]=location.hash.slice(1).split('/')
  en=new URLSearchParams(location.search).get('lang')==='en'
- menu();header();sections()
+ studyRoute();menu();header();sections()
  model=f==='golf'?'golf':'v3';variant=f==='orig'?'orig':'fit'
  selectTask(a==='demo'?k:'revo3',false)
 }
@@ -409,7 +438,9 @@ $('#modal').onclick=e=>{if(e.target.id==='modal'){
 }}
 document.addEventListener('keydown',e=>{if(e.key==='Escape')media.classList.remove('wide')})
 window.addEventListener('popstate',()=>{
- if(location.hash.startsWith('#demo/')||!location.hash)restore()
+ if(location.hash.startsWith('#results/')){studyRoute();showResults()}
+ else if(location.hash.startsWith('#demo/')||!location.hash)restore()
 })
 restore()
 if(location.hash.startsWith('#demo/'))requestAnimationFrame(()=>$('#demos').scrollIntoView({behavior:'instant'}))
+if(location.hash.startsWith('#results/'))requestAnimationFrame(()=>$('#results').scrollIntoView({behavior:'instant'}))
